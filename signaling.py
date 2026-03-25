@@ -4,9 +4,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import uuid
 from typing import List, Optional
+import os
+import requests
 
 # 1. Initialize the Modal App and specify the image dependencies
-image = modal.Image.debian_slim().pip_install("fastapi[standard]", "pydantic")
+image = modal.Image.debian_slim().pip_install("fastapi[standard]", "pydantic", "requests")
 app = modal.App("p2p-signaling-server")
 
 # 2. Create a persistent Dict to share state across serverless containers
@@ -48,20 +50,35 @@ def create_room():
 def get_turn_config():
     """
     Returns the STUN/TURN configuration for the frontend WebRTC client.
-    Note: Replace the TURN placeholder with your Cloudflare API logic to 
-    generate ephemeral TURN credentials if needed.
+    Fetches short-lived TURN credentials from the Cloudflare API.
     """
-    return {
-        "iceServers": [
-            {"urls": "stun:stun.cloudflare.com:3478"},
-            # Example Cloudflare TURN server format:
-            # {
-            #     "urls": "turn:your-turn.cloudflare.com:3478",
-            #     "username": "generated_username",
-            #     "credential": "generated_password"
-            # }
-        ]
+    api_token = os.environ.get("CLOUDFLARE_API_TOKEN")
+    turn_key_id = os.environ.get("CLOUDFLARE_TURN_KEY_ID")
+    
+    # Fallback to free STUN if credentials are not configured or fail
+    fallback_config = {
+        "iceServers": [{"urls": "stun:stun.cloudflare.com:3478"}]
     }
+    
+    if not api_token or not turn_key_id:
+        print("Warning: Cloudflare credentials not set. Falling back to STUN only.")
+        return fallback_config
+        
+    url = f"https://rtc.live.cloudflare.com/v1/turn/keys/{turn_key_id}/credentials/generate-ice-servers"
+    headers = {
+        "Authorization": f"Bearer {api_token}",
+        "Content-Type": "application/json"
+    }
+    payload = {"ttl": 86400} # Set Time-To-Live to 24 hours
+    
+    try:
+        response = requests.post(url, headers=headers, json=payload)
+        response.raise_for_status()
+        # The Cloudflare API conveniently returns the exact JSON structure WebRTC expects!
+        return response.json()
+    except Exception as e:
+        print(f"Error fetching TURN credentials from Cloudflare: {e}")
+        return fallback_config
 
 @web_app.post("/rooms/{room_id}/offer")
 def save_offer(room_id: str, offer: SessionDescription):
@@ -119,7 +136,15 @@ def get_candidates(room_id: str, role: str):
     return candidates
 
 # 4. Expose the FastAPI app to the internet via Modal
-@app.function(image=image)
+@app.function(
+    image=image,
+    secrets=[
+        modal.Secret.from_dict({
+            "CLOUDFLARE_API_TOKEN": os.environ.get("CLOUDFLARE_API_TOKEN", ""),
+            "CLOUDFLARE_TURN_KEY_ID": os.environ.get("CLOUDFLARE_TURN_KEY_ID", "")
+        })
+    ]
+)
 @modal.asgi_app()
 def fastapi_app():
     return web_app
