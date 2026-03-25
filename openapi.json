@@ -1,0 +1,284 @@
+{
+  "openapi": "3.0.2",
+  "info": { "title": "Serverless P2P Signaling API", "version": "0.1.0" },
+  "paths": {
+    "/rooms": {
+      "post": {
+        "summary": "Create Room",
+        "description": "Generates a new Room ID for peers to join.",
+        "operationId": "create_room_rooms_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": { "application/json": { "schema": {} } }
+          }
+        }
+      }
+    },
+    "/turn-config": {
+      "get": {
+        "summary": "Get Turn Config",
+        "description": "Returns the STUN/TURN configuration for the frontend WebRTC client.\nFetches short-lived TURN credentials from the Cloudflare API.",
+        "operationId": "get_turn_config_turn_config_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": { "application/json": { "schema": {} } }
+          }
+        }
+      }
+    },
+    "/rooms/{room_id}/offer": {
+      "get": {
+        "summary": "Get Offer",
+        "description": "Callee fetches the SDP Offer from here.",
+        "operationId": "get_offer_rooms__room_id__offer_get",
+        "parameters": [
+          {
+            "required": true,
+            "schema": { "title": "Room Id", "type": "string" },
+            "name": "room_id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": { "application/json": { "schema": {} } }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Save Offer",
+        "description": "Caller posts their SDP Offer here.",
+        "operationId": "save_offer_rooms__room_id__offer_post",
+        "parameters": [
+          {
+            "required": true,
+            "schema": { "title": "Room Id", "type": "string" },
+            "name": "room_id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SessionDescription" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": { "application/json": { "schema": {} } }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rooms/{room_id}/answer": {
+      "get": {
+        "summary": "Get Answer",
+        "description": "Caller fetches the SDP Answer from here.",
+        "operationId": "get_answer_rooms__room_id__answer_get",
+        "parameters": [
+          {
+            "required": true,
+            "schema": { "title": "Room Id", "type": "string" },
+            "name": "room_id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": { "application/json": { "schema": {} } }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Save Answer",
+        "description": "Callee posts their SDP Answer here.",
+        "operationId": "save_answer_rooms__room_id__answer_post",
+        "parameters": [
+          {
+            "required": true,
+            "schema": { "title": "Room Id", "type": "string" },
+            "name": "room_id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SessionDescription" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": { "application/json": { "schema": {} } }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rooms/{room_id}/candidates/{role}": {
+      "get": {
+        "summary": "Get Candidates",
+        "description": "Peers fetch the OTHER peer's ICE candidates here.\nIf you are the 'caller', fetch 'callee' candidates, and vice-versa.",
+        "operationId": "get_candidates_rooms__room_id__candidates__role__get",
+        "parameters": [
+          {
+            "required": true,
+            "schema": { "title": "Room Id", "type": "string" },
+            "name": "room_id",
+            "in": "path"
+          },
+          {
+            "required": true,
+            "schema": { "title": "Role", "type": "string" },
+            "name": "role",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": { "application/json": { "schema": {} } }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Add Candidate",
+        "description": "Peers post their ICE candidates here. \nRole must be either 'caller' or 'callee'.",
+        "operationId": "add_candidate_rooms__room_id__candidates__role__post",
+        "parameters": [
+          {
+            "required": true,
+            "schema": { "title": "Room Id", "type": "string" },
+            "name": "room_id",
+            "in": "path"
+          },
+          {
+            "required": true,
+            "schema": { "title": "Role", "type": "string" },
+            "name": "role",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ICECandidate" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": { "application/json": { "schema": {} } }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "HTTPValidationError": {
+        "title": "HTTPValidationError",
+        "type": "object",
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ValidationError" }
+          }
+        }
+      },
+      "ICECandidate": {
+        "title": "ICECandidate",
+        "required": ["candidate"],
+        "type": "object",
+        "properties": {
+          "candidate": { "title": "Candidate", "type": "string" },
+          "sdpMid": { "title": "Sdpmid", "type": "string" },
+          "sdpMLineIndex": { "title": "Sdpmlineindex", "type": "integer" }
+        }
+      },
+      "SessionDescription": {
+        "title": "SessionDescription",
+        "required": ["type", "sdp"],
+        "type": "object",
+        "properties": {
+          "type": { "title": "Type", "type": "string" },
+          "sdp": { "title": "Sdp", "type": "string" }
+        }
+      },
+      "ValidationError": {
+        "title": "ValidationError",
+        "required": ["loc", "msg", "type"],
+        "type": "object",
+        "properties": {
+          "loc": {
+            "title": "Location",
+            "type": "array",
+            "items": { "anyOf": [{ "type": "string" }, { "type": "integer" }] }
+          },
+          "msg": { "title": "Message", "type": "string" },
+          "type": { "title": "Error Type", "type": "string" }
+        }
+      }
+    }
+  }
+}
