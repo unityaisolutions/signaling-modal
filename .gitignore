@@ -1,3 +1,4 @@
 __pycache__/
 .env.local
 .env
+.ruff_cache/

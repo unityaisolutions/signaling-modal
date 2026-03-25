@@ -2,3 +2,4 @@ fastapi
 pydantic
 modal
 requests
+ruff
